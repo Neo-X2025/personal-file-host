@@ -12,7 +12,7 @@ cat << 'EOF' > "$INSTALL_DIR/cosmic.json"
     "ui_dir": "ui",
     "host": "0.0.0.0",
     "port": 8080,
-    "global_server_args": "--jinja --image-min-tokens 2048 --tools all",
+    "global_server_args": "--jinja --image-min-tokens 2048 --tools all -ngl 99",
     "inference_defaults": {
         "temperature": 1.0,
         "top_p": 0.95,
@@ -486,57 +486,18 @@ EOF
 chmod +x "$INSTALL_DIR/server.py"
 echo ">>> Permissions applied to server.py."
 
-echo ">>> Downloading and extracting llama-server..."
+echo ">>> Creating directories..."
 mkdir -p "$INSTALL_DIR/bin"
-wget -qO llama-server.zip "https://raw.githubusercontent.com/Neo-X2025/personal-file-host/refs/heads/main/llama-server.zip"
-unzip -q -o llama-server.zip -d "$INSTALL_DIR/bin"
-rm llama-server.zip
-
-echo ">>> Downloading and extracting UI..."
 mkdir -p "$INSTALL_DIR/ui"
-wget -qO ui.zip "https://raw.githubusercontent.com/Neo-X2025/personal-file-host/refs/heads/main/ui.zip"
-unzip -q -o ui.zip -d "$INSTALL_DIR/ui"
-rm ui.zip
-
-echo ">>> Downloading models into /models directory..."
 mkdir -p "$INSTALL_DIR/models"
-wget -O "$INSTALL_DIR/models/dust" "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-BF16.gguf"
-wget -O "$INSTALL_DIR/models/mmproj-dust" "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/mmproj-F32.gguf"
-wget -O "$INSTALL_DIR/models/meteor" "https://huggingface.co/HauhauCS/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
-wget -O "$INSTALL_DIR/models/mmproj-meteor" "https://huggingface.co/HauhauCS/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-f16.gguf"
-wget -O "$INSTALL_DIR/models/comet" "https://huggingface.co/HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
-wget -O "$INSTALL_DIR/models/mmproj-comet" "https://huggingface.co/HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-4B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
-wget -O "$INSTALL_DIR/models/moon" "https://huggingface.co/HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
-wget -O "$INSTALL_DIR/models/mmproj-moon" "https://huggingface.co/HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
-wget -O "$INSTALL_DIR/models/nova" "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-Q8_K_P.gguf"
-wget -O "$INSTALL_DIR/models/mmproj-nova" "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-f16.gguf"
-wget -O "$INSTALL_DIR/models/quasar" "https://huggingface.co/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Balanced/resolve/main/Qwen3.6-27B-Uncensored-HauhauCS-Balanced-Q8_K_P.gguf"
-wget -O "$INSTALL_DIR/models/mmproj-quasar" "https://huggingface.co/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Balanced/resolve/main/mmproj-Qwen3.6-27B-Uncensored-HauhauCS-Balanced-f16.gguf"
 
-echo ">>> Setting up systemd service..."
-SERVICE_FILE="/etc/systemd/system/cosmic-ai.service"
+echo ">>> Starting parallel downloads of all assets. This may take a while depending on network speed..."
+# The -q flag silences the wgets so they don't mangle your terminal view while overlapping.
+wget -qO llama-server.zip "https://raw.githubusercontent.com/Neo-X2025/personal-file-host/refs/heads/main/llama-server.zip" &
+wget -qO ui.zip "https://raw.githubusercontent.com/Neo-X2025/personal-file-host/refs/heads/main/ui.zip" &
 
-sudo bash -c "cat << EOF > $SERVICE_FILE
-[Unit]
-Description=Cosmic AI Gateway Service
-After=network.target
-
-[Service]
-Type=simple
-User=$USER
-WorkingDirectory=$INSTALL_DIR
-Environment=\"LD_LIBRARY_PATH=$INSTALL_DIR/bin\"
-ExecStart=$INSTALL_DIR/server.py -c $INSTALL_DIR/cosmic.json
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-EOF"
-
-echo ">>> Reloading daemon and starting the cosmic-ai service..."
-sudo systemctl daemon-reload
-sudo systemctl enable cosmic-ai.service
-sudo systemctl start cosmic-ai.service
-
-echo ">>> Setup fully complete. Check status with: sudo systemctl status cosmic-ai.service"
+wget -qO "$INSTALL_DIR/models/dust" "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-BF16.gguf" &
+wget -qO "$INSTALL_DIR/models/mmproj-dust" "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/mmproj-F32.gguf" &
+wget -qO "$INSTALL_DIR/models/meteor" "https://huggingface.co/HauhauCS/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-BF16.gguf" &
+wget -qO "$INSTALL_DIR/models/mmproj-meteor" "https://huggingface.co/HauhauCS/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-f16.gguf" &
+wget -qO "$INSTALL_DIR/models/comet" "
