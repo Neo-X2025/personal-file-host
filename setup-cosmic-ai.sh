@@ -486,94 +486,37 @@ EOF
 chmod +x "$INSTALL_DIR/server.py"
 echo ">>> Permissions applied to server.py."
 
-echo ">>> Creating directories..."
+echo ">>> Downloading and extracting llama-server..."
 mkdir -p "$INSTALL_DIR/bin"
-mkdir -p "$INSTALL_DIR/ui"
-mkdir -p "$INSTALL_DIR/models"
-
-echo ">>> Starting parallel downloads of all assets..."
-pids=()
-
-wget -qO "llama-server.zip" "https://raw.githubusercontent.com/Neo-X2025/personal-file-host/refs/heads/main/llama-server.zip" & pids+=($!)
-wget -qO "ui.zip" "https://raw.githubusercontent.com/Neo-X2025/personal-file-host/refs/heads/main/ui.zip" & pids+=($!)
-
-wget -qO "$INSTALL_DIR/models/dust" "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-BF16.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/mmproj-dust" "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/mmproj-F32.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/meteor" "https://huggingface.co/HauhauCS/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-BF16.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/mmproj-meteor" "https://huggingface.co/HauhauCS/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-f16.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/comet" "https://huggingface.co/HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive-BF16.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/mmproj-comet" "https://huggingface.co/HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-4B-Uncensored-HauhauCS-Aggressive-BF16.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/moon" "https://huggingface.co/HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/mmproj-moon" "https://huggingface.co/HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/nova" "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-Q8_K_P.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/mmproj-nova" "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-f16.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/quasar" "https://huggingface.co/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Balanced/resolve/main/Qwen3.6-27B-Uncensored-HauhauCS-Balanced-Q8_K_P.gguf" & pids+=($!)
-wget -qO "$INSTALL_DIR/models/mmproj-quasar" "https://huggingface.co/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Balanced/resolve/main/mmproj-Qwen3.6-27B-Uncensored-HauhauCS-Balanced-f16.gguf" & pids+=($!)
-
-# Track files
-files=(
-    "llama-server.zip"
-    "ui.zip"
-    "models/dust"
-    "models/mmproj-dust"
-    "models/meteor"
-    "models/mmproj-meteor"
-    "models/comet"
-    "models/mmproj-comet"
-    "models/moon"
-    "models/mmproj-moon"
-    "models/nova"
-    "models/mmproj-nova"
-    "models/quasar"
-    "models/mmproj-quasar"
-)
-
-echo "--- Live Download Progress ---"
-# Reserve lines in the terminal
-for file in "${files[@]}"; do echo ""; done
-
-while true; do
-    # Move cursor up by the number of files
-    printf "\033[%dA" ${#files[@]}
-    
-    running=0
-    for pid in "${pids[@]}"; do
-        if kill -0 $pid 2>/dev/null; then ((running++)); fi
-    done
-    
-    for file in "${files[@]}"; do
-        if [ -f "$INSTALL_DIR/$file" ]; then
-            # Grab current size
-            size=$(du -h "$INSTALL_DIR/$file" 2>/dev/null | awk '{print $1}')
-            # \033[K clears the line from cursor to end to prevent trailing artifacts
-            printf "\033[K%-20s : %8s\n" "$(basename $file)" "$size"
-        else
-            printf "\033[K%-20s : %8s\n" "$(basename $file)" "0"
-        fi
-    done
-    
-    # Break when all wgets close
-    if [ $running -eq 0 ]; then break; fi
-    sleep 1
-done
-
-# Check exit codes. If any download failed, halt the script.
-for pid in "${pids[@]}"; do
-    wait $pid
-done
-
-echo ">>> All downloads have successfully completed."
-
-echo ">>> Extracting files..."
+wget -qO llama-server.zip "https://raw.githubusercontent.com/Neo-X2025/personal-file-host/refs/heads/main/llama-server.zip"
 unzip -q -o llama-server.zip -d "$INSTALL_DIR/bin"
 rm llama-server.zip
+
+echo ">>> Downloading and extracting UI..."
+mkdir -p "$INSTALL_DIR/ui"
+wget -qO ui.zip "https://raw.githubusercontent.com/Neo-X2025/personal-file-host/refs/heads/main/ui.zip"
 unzip -q -o ui.zip -d "$INSTALL_DIR/ui"
 rm ui.zip
+
+echo ">>> Downloading models into /models directory..."
+mkdir -p "$INSTALL_DIR/models"
+wget -O "$INSTALL_DIR/models/dust" "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-BF16.gguf"
+wget -O "$INSTALL_DIR/models/mmproj-dust" "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/mmproj-F32.gguf"
+wget -O "$INSTALL_DIR/models/meteor" "https://huggingface.co/HauhauCS/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
+wget -O "$INSTALL_DIR/models/mmproj-meteor" "https://huggingface.co/HauhauCS/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-f16.gguf"
+wget -O "$INSTALL_DIR/models/comet" "https://huggingface.co/HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
+wget -O "$INSTALL_DIR/models/mmproj-comet" "https://huggingface.co/HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-4B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
+wget -O "$INSTALL_DIR/models/moon" "https://huggingface.co/HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
+wget -O "$INSTALL_DIR/models/mmproj-moon" "https://huggingface.co/HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf"
+wget -O "$INSTALL_DIR/models/nova" "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-Q8_K_P.gguf"
+wget -O "$INSTALL_DIR/models/mmproj-nova" "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive/resolve/main/mmproj-Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-f16.gguf"
+wget -O "$INSTALL_DIR/models/quasar" "https://huggingface.co/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Balanced/resolve/main/Qwen3.6-27B-Uncensored-HauhauCS-Balanced-Q8_K_P.gguf"
+wget -O "$INSTALL_DIR/models/mmproj-quasar" "https://huggingface.co/HauhauCS/Qwen3.6-27B-Uncensored-HauhauCS-Balanced/resolve/main/mmproj-Qwen3.6-27B-Uncensored-HauhauCS-Balanced-f16.gguf"
 
 echo ">>> Setting up systemd service..."
 SERVICE_FILE="/etc/systemd/system/cosmic-ai.service"
 
-sudo tee "$SERVICE_FILE" > /dev/null << EOF
+sudo bash -c "cat << EOF > $SERVICE_FILE
 [Unit]
 Description=Cosmic AI Gateway Service
 After=network.target
@@ -582,14 +525,14 @@ After=network.target
 Type=simple
 User=$USER
 WorkingDirectory=$INSTALL_DIR
-Environment="LD_LIBRARY_PATH=$INSTALL_DIR/bin"
+Environment=\"LD_LIBRARY_PATH=$INSTALL_DIR/bin\"
 ExecStart=$INSTALL_DIR/server.py -c $INSTALL_DIR/cosmic.json
 Restart=always
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
-EOF
+EOF"
 
 echo ">>> Reloading daemon and starting the cosmic-ai service..."
 sudo systemctl daemon-reload
